@@ -1,0 +1,16 @@
+# macOS system files
+.DS_Store
+._*
+
+# Sensitive configuration & credentials (DO NOT commit real DB passwords)
+site/api/config.php
+.env
+.env.*
+*.pem
+*.key
+
+# Logs & temporary files
+*.log
+
+# Legacy initial standalone draft (superseded by site/tetris/)
+tetris-web/

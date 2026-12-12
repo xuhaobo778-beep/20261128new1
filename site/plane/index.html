@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>星际战机 · 飞机大战</title>
+  <meta name="description" content="现代霓虹街机风格飞机大战网页游戏，支持多阶火力升级、护盾、全屏清弹大招、巨型 Boss 战与键鼠/触屏畅玩。" />
+  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="../shared/arcade-auth.css?v=1" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <a href="../" class="nav-pill" title="返回首页大厅">← 大厅</a>
+        <a href="../tetris/" class="nav-pill alt" title="切换到俄罗斯方块">▦ 方块</a>
+        <a href="../dinner/" class="nav-pill alt-amber" title="去今晚吃什么">🍜 吃什么</a>
+        <a href="../dice/" class="nav-pill" title="去霓虹骰盅">🎲 骰盅</a>
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">✈</div>
+          <div>
+            <h1>星际战机</h1>
+            <p class="subtitle">STAR STRIKER · 飞机大战</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn active" type="button" title="开关音效 (M)" aria-label="开关音效">
+          <span id="sound-icon">🔊</span>
+          <span class="btn-text">音效</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="暂停 / 继续 (P)" aria-label="暂停或继续">
+          <span id="pause-icon">⏸</span>
+          <span class="btn-text" id="pause-text">暂停</span>
+        </button>
+        <button id="btn-restart" class="icon-btn accent" type="button" title="重新开始 (R)" aria-label="重新开始">
+          <span>↻</span>
+          <span class="btn-text">重开</span>
+        </button>
+        <div id="auth-slot" class="auth-slot"></div>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <!-- 左侧战机状态与说明 -->
+      <aside class="side-panel left-panel">
+        <section class="panel-card stats-card">
+          <div class="stat-item highlight">
+            <span class="stat-label">当前战绩</span>
+            <span class="stat-value" id="score-val">0</span>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-item">
+              <span class="stat-label">最高分</span>
+              <span class="stat-value small" id="best-val">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">当前波次</span>
+              <span class="stat-value small" id="wave-val">1</span>
+            </div>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat-item">
+              <span class="stat-label">击毁敌机</span>
+              <span class="stat-value small" id="kills-val">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">火力等级</span>
+              <span class="stat-value small cyan" id="power-val">Lv.1</span>
+            </div>
+          </div>
+
+          <div class="meter-block">
+            <div class="meter-label">
+              <span>装甲生命</span>
+              <span id="hp-text">3 / 5</span>
+            </div>
+            <div id="hp-hearts" class="hearts-row"></div>
+          </div>
+
+          <div class="meter-block">
+            <div class="meter-label">
+              <span>全屏核爆弹 <kbd>Space</kbd></span>
+              <span id="bomb-text">2 / 3</span>
+            </div>
+            <div id="bomb-icons" class="bombs-row"></div>
+          </div>
+
+          <div class="meter-block">
+            <div class="meter-label">
+              <span>连击倍率</span>
+              <span id="combo-text" class="amber">×1.0</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-bar amber" id="combo-bar"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-card controls-card desktop-only">
+          <div class="panel-header">
+            <span class="panel-title">操作指南</span>
+          </div>
+          <ul class="key-list">
+            <li><span>移动战机</span><span>鼠标滑动 或 <kbd>WASD</kbd>/<kbd>↑↓←→</kbd></span></li>
+            <li><span>主炮射击</span><span>自动连发</span></li>
+            <li><span>全屏清弹大招</span><span><kbd>Space</kbd> / 右键</span></li>
+            <li><span>暂停 / 静音</span><span><kbd>P</kbd> / <kbd>M</kbd></span></li>
+            <li><span>快速重开</span><span><kbd>R</kbd></span></li>
+          </ul>
+        </section>
+      </aside>
+
+      <!-- 中央主战场 -->
+      <section class="board-stage">
+        <div class="mobile-hud">
+          <div class="mobile-pill">
+            <span>得分</span>
+            <strong id="m-score-val">0</strong>
+          </div>
+          <div class="mobile-pill">
+            <span>波次</span>
+            <strong id="m-wave-val">1</strong>
+          </div>
+          <div class="mobile-pill">
+            <span>生命</span>
+            <strong id="m-hp-val">❤❤❤</strong>
+          </div>
+          <div class="mobile-pill">
+            <span>火力</span>
+            <strong id="m-power-val">Lv.1</strong>
+          </div>
+        </div>
+
+        <div class="board-frame" id="board-frame">
+          <canvas id="game-canvas" width="460" height="690"></canvas>
+
+          <!-- Boss 警告与事件浮标 -->
+          <div id="event-banner" class="event-banner" aria-live="polite"></div>
+
+          <!-- 遮罩层 -->
+          <div id="overlay" class="board-overlay visible">
+            <div class="overlay-content" id="overlay-start">
+              <div class="overlay-badge">SPACE SHOOTER</div>
+              <h2>星际战机出击</h2>
+              <p>鼠标滑动或键盘操控战机，自动火力倾泻，收集强化胶囊迎战巨型母舰 BOSS！</p>
+              <div class="difficulty-select">
+                <span class="difficulty-label">选择作战难度</span>
+                <div class="level-pills" id="diff-pills">
+                  <button type="button" class="pill active" data-diff="normal">普通</button>
+                  <button type="button" class="pill" data-diff="hard">精英</button>
+                  <button type="button" class="pill" data-diff="hell">炼狱</button>
+                </div>
+              </div>
+              <button id="btn-start-game" class="primary-btn" type="button">立即起飞</button>
+              <p class="hint-text">按 <kbd>Enter</kbd> 或 <kbd>Space</kbd> 快速开始</p>
+            </div>
+
+            <div class="overlay-content hidden" id="overlay-pause">
+              <div class="overlay-badge">PAUSED</div>
+              <h2>战斗已暂停</h2>
+              <p>战机已进入自动巡航待命状态</p>
+              <div class="overlay-btn-group">
+                <button id="btn-resume-game" class="primary-btn" type="button">继续战斗</button>
+                <button id="btn-pause-restart" class="secondary-btn" type="button">重新起飞</button>
+              </div>
+            </div>
+
+            <div class="overlay-content hidden" id="overlay-gameover">
+              <div class="overlay-badge danger">MISSION OVER</div>
+              <h2>战机坠毁</h2>
+              <div class="final-stats">
+                <div><span>最终得分</span><strong id="final-score">0</strong></div>
+                <div><span>到达波次</span><strong id="final-wave">1</strong></div>
+                <div><span>击毁敌机</span><strong id="final-kills">0</strong></div>
+              </div>
+              <p id="new-record-tip" class="new-record hidden">🏆 刷新最高纪录！</p>
+              <p id="cloud-sync-hint" class="cloud-sync-hint"></p>
+              <button id="btn-play-again" class="primary-btn" type="button">再次出击</button>
+              <p class="hint-text">按 <kbd>Enter</kbd> 或 <kbd>R</kbd> 快速重开</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 移动端底部快捷栏（手指直接滑动画布即可操控飞机，外加一键大招按钮） -->
+        <div class="mobile-action-bar">
+          <span class="touch-tip">👆 在画布上任意拖动即可操控战机</span>
+          <button id="btn-mobile-bomb" type="button" class="bomb-trigger-btn">
+            💥 全屏清弹 (<span id="m-bomb-count">2</span>)
+          </button>
+        </div>
+      </section>
+
+      <!-- 右侧补给说明 + 本地排行榜 -->
+      <aside class="side-panel right-panel">
+        <section class="panel-card items-card">
+          <div class="panel-header">
+            <span class="panel-title">战场补给胶囊</span>
+          </div>
+          <ul class="item-list">
+            <li>
+              <span class="cap cap-p">P</span>
+              <div>
+                <strong>火力升级</strong>
+                <p>最高 Lv.5，解锁散射与追踪导弹</p>
+              </div>
+            </li>
+            <li>
+              <span class="cap cap-s">S</span>
+              <div>
+                <strong>能量护盾</strong>
+                <p>展开力场抵挡一次致命伤害</p>
+              </div>
+            </li>
+            <li>
+              <span class="cap cap-b">B</span>
+              <div>
+                <strong>全屏核爆弹</strong>
+                <p>瞬间清除所有敌弹并重创全场</p>
+              </div>
+            </li>
+            <li>
+              <span class="cap cap-h">+</span>
+              <div>
+                <strong>装甲修复</strong>
+                <p>恢复 1 点生命值（满血加分）</p>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="panel-card leaderboard-card">
+          <div class="panel-header">
+            <span class="panel-title" id="lb-title">☁ 全服王牌榜 TOP 10</span>
+            <button id="btn-clear-scores" class="text-btn" type="button" title="清空本地记录">清空本地</button>
+          </div>
+          <div class="lb-tabs">
+            <button type="button" class="lb-tab active" id="tab-lb-global">☁ 全服榜</button>
+            <button type="button" class="lb-tab" id="tab-lb-personal">👤 我的记录</button>
+          </div>
+          <ol id="leaderboard-list" class="leaderboard-list">
+            <li class="empty-tip">加载排行榜中...</li>
+          </ol>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="../shared/arcade-auth.js?v=3"></script>
+  <script src="game.js?v=2"></script>
+</body>
+</html>

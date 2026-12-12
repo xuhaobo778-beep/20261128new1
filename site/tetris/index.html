@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>霓虹方块 · 俄罗斯方块</title>
+  <meta name="description" content="现代街机风格的经典俄罗斯方块网页游戏，支持 SRS 踢墙、暂存、幽灵预览、连击与音效。" />
+  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="../shared/arcade-auth.css?v=1" />
+</head>
+<body>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <a href="../" class="nav-pill" title="返回首页大厅">← 大厅</a>
+        <a href="../plane/" class="nav-pill alt" title="切换到飞机大战">✈ 战机</a>
+        <a href="../dinner/" class="nav-pill alt-amber" title="去今晚吃什么">🍜 吃什么</a>
+        <a href="../dice/" class="nav-pill" title="去霓虹骰盅">🎲 骰盅</a>
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <span class="b1"></span><span class="b2"></span>
+            <span class="b3"></span><span class="b4"></span>
+          </div>
+          <div>
+            <h1>霓虹方块</h1>
+            <p class="subtitle">NEON TETRIS · 经典重构版</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn" type="button" title="开关音效 (M)" aria-label="开关音效">
+          <span id="sound-icon">🔊</span>
+          <span class="btn-text">音效</span>
+        </button>
+        <button id="btn-ghost" class="icon-btn active" type="button" title="开关落点预览 (G)" aria-label="开关落点预览">
+          <span>👻</span>
+          <span class="btn-text">落点</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" title="暂停 / 继续 (P)" aria-label="暂停或继续">
+          <span id="pause-icon">⏸</span>
+          <span class="btn-text" id="pause-text">暂停</span>
+        </button>
+        <button id="btn-restart" class="icon-btn accent" type="button" title="重新开始 (R)" aria-label="重新开始">
+          <span>↻</span>
+          <span class="btn-text">重开</span>
+        </button>
+        <div id="auth-slot" class="auth-slot"></div>
+      </div>
+    </header>
+
+    <main class="game-layout">
+      <!-- 左侧面板：暂存、数据、操作说明 -->
+      <aside class="side-panel left-panel">
+        <section class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">暂存 HOLD</span>
+            <kbd>C</kbd>
+          </div>
+          <div class="mini-canvas-wrap">
+            <canvas id="hold-canvas" width="120" height="84"></canvas>
+          </div>
+        </section>
+
+        <section class="panel-card stats-card">
+          <div class="stat-item highlight">
+            <span class="stat-label">当前得分</span>
+            <span class="stat-value" id="score-val">0</span>
+          </div>
+          <div class="stat-row">
+            <div class="stat-item">
+              <span class="stat-label">最高分</span>
+              <span class="stat-value small" id="best-val">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">等级</span>
+              <span class="stat-value small" id="level-val">1</span>
+            </div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-item">
+              <span class="stat-label">消除行数</span>
+              <span class="stat-value small" id="lines-val">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">最大连击</span>
+              <span class="stat-value small" id="combo-val">0</span>
+            </div>
+          </div>
+          <div class="level-progress-wrap" title="距离下一等级进度">
+            <div class="level-progress-label">
+              <span>升级进度</span>
+              <span id="level-progress-text">0 / 10</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-bar" id="level-progress-bar"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-card controls-card desktop-only">
+          <div class="panel-header">
+            <span class="panel-title">快捷键</span>
+          </div>
+          <ul class="key-list">
+            <li><span>左右移动</span><span><kbd>←</kbd> <kbd>→</kbd></span></li>
+            <li><span>顺时针旋转</span><span><kbd>↑</kbd> / <kbd>X</kbd></span></li>
+            <li><span>逆时针旋转</span><span><kbd>Z</kbd></span></li>
+            <li><span>加速下落</span><span><kbd>↓</kbd></span></li>
+            <li><span>瞬间落底</span><span><kbd>Space</kbd></span></li>
+            <li><span>暂存方块</span><span><kbd>C</kbd> / <kbd>Shift</kbd></span></li>
+            <li><span>暂停 / 重开</span><span><kbd>P</kbd> / <kbd>R</kbd></span></li>
+          </ul>
+        </section>
+      </aside>
+
+      <!-- 中间主棋盘 -->
+      <section class="board-stage">
+        <div class="mobile-hud">
+          <div class="mobile-hud-pill mobile-preview-pill">
+            <span>暂存</span>
+            <canvas id="m-hold-canvas" width="44" height="28"></canvas>
+          </div>
+          <div class="mobile-hud-pill">
+            <span>得分</span>
+            <strong id="m-score-val">0</strong>
+          </div>
+          <div class="mobile-hud-pill">
+            <span>等级/行</span>
+            <strong><span id="m-level-val">1</span> / <span id="m-lines-val">0</span></strong>
+          </div>
+          <div class="mobile-hud-pill mobile-preview-pill">
+            <span>下一个</span>
+            <canvas id="m-next-canvas" width="44" height="28"></canvas>
+          </div>
+        </div>
+
+        <div class="board-frame" id="board-frame">
+          <canvas id="game-canvas" width="320" height="640"></canvas>
+
+          <!-- 状态反馈浮标 -->
+          <div id="action-banner" class="action-banner" aria-live="polite"></div>
+
+          <!-- 开始/暂停/结束 遮罩层 -->
+          <div id="overlay" class="board-overlay visible">
+            <div class="overlay-content" id="overlay-start">
+              <div class="overlay-badge">ARCADE EDITION</div>
+              <h2>准备好了吗？</h2>
+              <p>经典 10×20 棋盘 · 7-Bag 公平发牌 · SRS 踢墙旋转 · T-Spin 与连击加分</p>
+              <div class="difficulty-select">
+                <span class="difficulty-label">起始等级</span>
+                <div class="level-pills" id="level-pills">
+                  <button type="button" class="pill active" data-level="1">Lv.1 休闲</button>
+                  <button type="button" class="pill" data-level="5">Lv.5 进阶</button>
+                  <button type="button" class="pill" data-level="10">Lv.10 大师</button>
+                </div>
+              </div>
+              <button id="btn-start-game" class="primary-btn" type="button">开始游戏</button>
+              <p class="hint-text">按 <kbd>Enter</kbd> 或 <kbd>Space</kbd> 快速开始</p>
+            </div>
+
+            <div class="overlay-content hidden" id="overlay-pause">
+              <div class="overlay-badge">PAUSED</div>
+              <h2>游戏已暂停</h2>
+              <p>休息一下，随时回到战场</p>
+              <div class="overlay-btn-group">
+                <button id="btn-resume-game" class="primary-btn" type="button">继续游戏</button>
+                <button id="btn-pause-restart" class="secondary-btn" type="button">重新开始</button>
+              </div>
+            </div>
+
+            <div class="overlay-content hidden" id="overlay-gameover">
+              <div class="overlay-badge danger">GAME OVER</div>
+              <h2 id="gameover-title">本局结束</h2>
+              <div class="final-stats">
+                <div><span>最终得分</span><strong id="final-score">0</strong></div>
+                <div><span>消除行数</span><strong id="final-lines">0</strong></div>
+                <div><span>最高等级</span><strong id="final-level">1</strong></div>
+              </div>
+              <p id="new-record-tip" class="new-record hidden">🏆 刷新最高纪录！</p>
+              <p id="cloud-sync-hint" class="cloud-sync-hint"></p>
+              <button id="btn-play-again" class="primary-btn" type="button">再来一局</button>
+              <p class="hint-text">按 <kbd>Enter</kbd> 或 <kbd>R</kbd> 快速重开</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 移动端虚拟按键 -->
+        <div class="touch-controls" aria-label="触屏控制区">
+          <div class="touch-row">
+            <button type="button" class="touch-btn utility" data-action="hold">暂存</button>
+            <button type="button" class="touch-btn utility" data-action="rotateCCW">↺ 逆转</button>
+            <button type="button" class="touch-btn utility" data-action="rotateCW">↻ 顺转</button>
+            <button type="button" class="touch-btn hard" data-action="hardDrop">⤓ 落底</button>
+          </div>
+          <div class="touch-row dpad">
+            <button type="button" class="touch-btn move" data-action="left">◀</button>
+            <button type="button" class="touch-btn move" data-action="softDrop">▼</button>
+            <button type="button" class="touch-btn move" data-action="right">▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右侧面板：下一个预览 + 本地排行榜 -->
+      <aside class="side-panel right-panel">
+        <section class="panel-card next-card">
+          <div class="panel-header">
+            <span class="panel-title">下一个 NEXT</span>
+          </div>
+          <div class="next-canvas-wrap">
+            <canvas id="next-canvas" width="120" height="310"></canvas>
+          </div>
+        </section>
+
+        <section class="panel-card leaderboard-card">
+          <div class="panel-header">
+            <span class="panel-title" id="lb-title">全服排行榜 TOP 10</span>
+            <button id="btn-clear-scores" class="text-btn" type="button" title="清空本地记录">清空本地</button>
+          </div>
+          <div class="lb-tabs">
+            <button type="button" class="lb-tab active" id="tab-lb-global">☁ 全服榜</button>
+            <button type="button" class="lb-tab" id="tab-lb-personal">👤 我的记录</button>
+          </div>
+          <ol id="leaderboard-list" class="leaderboard-list">
+            <li class="empty-tip">加载排行榜中...</li>
+          </ol>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="../shared/arcade-auth.js?v=3"></script>
+  <script src="game.js?v=2"></script>
+</body>
+</html>

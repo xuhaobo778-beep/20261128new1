@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>霓虹骰盅 · 摇一摇 &amp; 聚会话题</title>
+  <meta name="description" content="双模式聚会骰盅小程序：支持手机摇一摇、经典大话骰（按住偷看/上滑开盅）与开盅随机聚会话题卡，支持 MySQL 自定义话题库。" />
+  <link rel="stylesheet" href="style.css?v=1" />
+  <link rel="stylesheet" href="../shared/arcade-auth.css?v=1" />
+</head>
+<body>
+  <div class="bg-glow g1" aria-hidden="true"></div>
+  <div class="bg-glow g2" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <a href="../" class="nav-pill" title="返回首页大厅">← 大厅</a>
+        <a href="../dinner/" class="nav-pill alt-amber" title="去今晚吃什么">🍜 吃什么</a>
+        <a href="../tetris/" class="nav-pill alt-cyan" title="去玩俄罗斯方块">▦ 方块</a>
+        <a href="../plane/" class="nav-pill alt-rose" title="去玩飞机大战">✈ 战机</a>
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">🎲</div>
+          <div>
+            <h1>霓虹骰盅</h1>
+            <p class="subtitle">NEON DICE CUP · 摇一摇 &amp; 聚会话题</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-motion" class="icon-btn" type="button" title="启用手机摇一摇传感器">
+          <span>📱</span>
+          <span id="motion-text">开启摇一摇</span>
+        </button>
+        <button id="btn-sound" class="icon-btn active" type="button" title="开关音效 (M)">
+          <span id="sound-icon">🔊</span>
+          <span class="btn-text">音效</span>
+        </button>
+        <div id="auth-slot" class="auth-slot"></div>
+      </div>
+    </header>
+
+    <!-- 双模式切换 + 骰子数量与话题分类设置 -->
+    <section class="panel-card mode-bar">
+      <div class="mode-switch" id="mode-switch" role="tablist">
+        <button type="button" class="mode-tab active" data-mode="classic">
+          <span>🎲 经典大话骰</span>
+          <small>偷看 · 扣盅 · 亮牌</small>
+        </button>
+        <button type="button" class="mode-tab" data-mode="topic">
+          <span>💬 话题骰盅</span>
+          <small>摇一摇 · 开盅抽话题</small>
+        </button>
+      </div>
+
+      <div class="settings-inline">
+        <div class="dice-count-group">
+          <span class="setting-label">骰子数</span>
+          <div class="count-pills" id="dice-count-pills">
+            <button type="button" class="count-pill" data-count="1">1</button>
+            <button type="button" class="count-pill" data-count="2">2</button>
+            <button type="button" class="count-pill" data-count="3">3</button>
+            <button type="button" class="count-pill" data-count="4">4</button>
+            <button type="button" class="count-pill active" data-count="5">5</button>
+            <button type="button" class="count-pill" data-count="6">6</button>
+          </div>
+        </div>
+        <div class="shake-status" id="shake-status">💡 晃动手机、点击摇盅或按 <kbd>Space</kbd> 摇骰</div>
+      </div>
+    </section>
+
+    <!-- 主舞台：3D 骰盘与可拖动骰盅 + 开盅话题展示 -->
+    <main class="cup-stage">
+      <div class="platter-card">
+        <div class="stage-status-row">
+          <span class="cup-state-badge" id="cup-state-badge">准备摇盅</span>
+          <span class="combo-badge hidden" id="combo-badge">🔥 豹子</span>
+        </div>
+
+        <!-- 圆形丝绒骰盘 + 3D 骰子 + 可上滑/偷看骰盅 -->
+        <div class="dice-arena" id="dice-arena">
+          <div class="velvet-platter">
+            <div class="platter-ring"></div>
+            <div class="dice-grid" id="dice-grid" aria-live="polite"></div>
+          </div>
+
+          <!-- 立体骰盅盖子（可向上拖动揭开或轻抬偷看） -->
+          <div class="dice-cup closed" id="dice-cup" role="button" tabindex="0" aria-label="骰盅：上滑或点击揭开">
+            <div class="cup-rim-top"></div>
+            <div class="cup-body">
+              <div class="cup-emblem">🎲</div>
+              <div class="cup-hint" id="cup-hint">摇一摇或点下方开始</div>
+            </div>
+            <div class="cup-rim-bottom"></div>
+          </div>
+        </div>
+
+        <!-- 开盅点数汇总（扣盅时严格隐藏） -->
+        <div class="roll-summary" id="roll-summary">
+          <span class="summary-placeholder">摇完后可「按住偷看」或「上滑/点击开盅」</span>
+        </div>
+
+        <!-- 核心操控按钮 -->
+        <div class="cup-actions">
+          <button id="btn-shake" class="primary-btn" type="button">
+            <span>📳</span>
+            <span id="shake-btn-text">摇一摇骰盅</span>
+          </button>
+          <button id="btn-peek" class="peek-btn" type="button" disabled>
+            <span>👁</span>
+            <span>按住偷看</span>
+          </button>
+          <button id="btn-toggle-cup" class="open-btn" type="button" disabled>
+            <span id="toggle-cup-text">🙌 开盅亮牌</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 右侧：开盅聚会话题卡 + 话题分类过滤 -->
+      <aside class="topic-stage">
+        <div class="panel-card topic-card-shell" id="topic-card-shell">
+          <div class="topic-card-head">
+            <span class="topic-cat-badge" id="active-topic-cat">聚会话题</span>
+            <span class="spicy-badge hidden" id="active-topic-spicy">🔥 豹子王炸</span>
+          </div>
+
+          <div class="topic-content-box" id="topic-content-box">
+            <p id="active-topic-text" class="topic-placeholder">
+              切到「话题骰盅」摇一摇并开盅，将自动揭晓一道聚会话题！在大话骰模式下也可随时点击下方按钮抽题。
+            </p>
+          </div>
+
+          <div class="topic-card-footer">
+            <button id="btn-draw-topic" class="draw-topic-btn" type="button">💬 抽一个话题 / 换一题</button>
+          </div>
+        </div>
+
+        <div class="panel-card filter-card">
+          <div class="panel-header">
+            <span class="panel-title">🏷️ 话题分类筛选</span>
+            <span class="topic-count-tag" id="topic-pool-count">可用：38 题</span>
+          </div>
+          <div class="chip-row" id="topic-category-chips">
+            <button type="button" class="chip active" data-cat="all">全部</button>
+            <button type="button" class="chip" data-cat="破冰热聊">破冰热聊</button>
+            <button type="button" class="chip" data-cat="好友默契">好友默契</button>
+            <button type="button" class="chip" data-cat="脑洞问答">脑洞问答</button>
+            <button type="button" class="chip" data-cat="生活吐槽">生活吐槽</button>
+            <button type="button" class="chip" data-cat="趣味挑战">趣味挑战</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- 下方双栏：自定义话题库 + 最近开盅记录 -->
+    <section class="bottom-grid">
+      <div class="panel-card topics-mgr-card">
+        <div class="panel-header">
+          <div>
+            <span class="panel-title">📝 我的聚会话题库</span>
+            <span class="sync-badge" id="sync-badge">💾 本地暂存</span>
+          </div>
+          <button id="btn-reset-topics" class="text-btn" type="button" title="恢复内置 38 条话题">恢复默认</button>
+        </div>
+
+        <form id="add-topic-form" class="add-topic-form">
+          <input id="input-topic-text" type="text" placeholder="写下你们局里的专属真心话、聚会问题或小挑战..." maxlength="160" required />
+          <div class="add-topic-row">
+            <select id="select-topic-cat" aria-label="话题分类">
+              <option value="破冰热聊">破冰热聊</option>
+              <option value="好友默契">好友默契</option>
+              <option value="脑洞问答">脑洞问答</option>
+              <option value="生活吐槽">生活吐槽</option>
+              <option value="趣味挑战">趣味挑战</option>
+            </select>
+            <label class="spicy-check">
+              <input type="checkbox" id="chk-topic-spicy" />
+              <span>🔥 设为王炸高能</span>
+            </label>
+            <button type="submit" class="add-btn">+ 添加话题</button>
+          </div>
+        </form>
+
+        <div id="topics-list" class="topics-list"></div>
+      </div>
+
+      <div class="panel-card history-card">
+        <div class="panel-header">
+          <span class="panel-title">🕒 近期开盅记录</span>
+          <button id="btn-clear-history" class="text-btn" type="button">清空记录</button>
+        </div>
+        <ol id="roll-history-list" class="history-list">
+          <li class="empty-tip">还没有开盅记录，摇一摇手机试试看！</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <script src="../shared/arcade-auth.js?v=3"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>

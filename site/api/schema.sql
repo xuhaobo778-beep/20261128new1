@@ -1,0 +1,89 @@
+CREATE TABLE IF NOT EXISTS users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(32) NOT NULL,
+  nickname VARCHAR(32) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_login_at TIMESTAMP NULL DEFAULT NULL,
+  UNIQUE KEY uq_users_username (username)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_sessions_token (token_hash),
+  KEY idx_sessions_user (user_id),
+  KEY idx_sessions_expires (expires_at),
+  CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS game_scores (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  game VARCHAR(16) NOT NULL,
+  score INT UNSIGNED NOT NULL,
+  metric_primary INT UNSIGNED NOT NULL DEFAULT 0,
+  metric_secondary INT UNSIGNED NOT NULL DEFAULT 0,
+  difficulty VARCHAR(16) NOT NULL DEFAULT 'normal',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_scores_game_score (game, score),
+  KEY idx_scores_user_game (user_id, game, score),
+  CONSTRAINT fk_scores_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_best_scores (
+  user_id INT UNSIGNED NOT NULL,
+  game VARCHAR(16) NOT NULL,
+  best_score INT UNSIGNED NOT NULL DEFAULT 0,
+  metric_primary INT UNSIGNED NOT NULL DEFAULT 0,
+  metric_secondary INT UNSIGNED NOT NULL DEFAULT 0,
+  difficulty VARCHAR(16) NOT NULL DEFAULT 'normal',
+  games_played INT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, game),
+  KEY idx_best_game_score (game, best_score),
+  CONSTRAINT fk_best_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS dinner_items (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  name VARCHAR(40) NOT NULL,
+  emoji VARCHAR(16) NOT NULL DEFAULT '',
+  category VARCHAR(24) NOT NULL DEFAULT '中餐下饭',
+  budget VARCHAR(16) NOT NULL DEFAULT 'mid',
+  mode VARCHAR(16) NOT NULL DEFAULT 'takeout',
+  weight TINYINT UNSIGNED NOT NULL DEFAULT 2,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_dinner_items_user (user_id),
+  CONSTRAINT fk_dinner_items_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS dinner_history (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  dish_name VARCHAR(40) NOT NULL,
+  emoji VARCHAR(16) NOT NULL DEFAULT '',
+  category VARCHAR(24) NOT NULL DEFAULT '中餐下饭',
+  budget VARCHAR(16) NOT NULL DEFAULT 'mid',
+  mode VARCHAR(16) NOT NULL DEFAULT 'takeout',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_dinner_hist_user_time (user_id, created_at),
+  CONSTRAINT fk_dinner_hist_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS dice_topics (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  content VARCHAR(180) NOT NULL,
+  category VARCHAR(24) NOT NULL DEFAULT '破冰热聊',
+  spicy TINYINT(1) NOT NULL DEFAULT 0,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_dice_topics_user (user_id),
+  CONSTRAINT fk_dice_topics_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

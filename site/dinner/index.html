@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>今晚吃什么 · 霓虹老虎机</title>
+  <meta name="description" content="专治选择困难症的晚餐随机决定器：霓虹三联老虎机抽奖、按口味/预算/方式筛选、防重复、自定义菜单与 MySQL 云端记录。" />
+  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="../shared/arcade-auth.css?v=1" />
+</head>
+<body>
+  <div class="bg-glow g1" aria-hidden="true"></div>
+  <div class="bg-glow g2" aria-hidden="true"></div>
+  <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <a href="../" class="nav-pill" title="返回首页大厅">← 大厅</a>
+        <a href="../dice/" class="nav-pill alt-violet" title="去霓虹骰盅">🎲 骰盅</a>
+        <a href="../tetris/" class="nav-pill alt-cyan" title="去玩俄罗斯方块">▦ 方块</a>
+        <a href="../plane/" class="nav-pill alt-rose" title="去玩飞机大战">✈ 战机</a>
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">🎰</div>
+          <div>
+            <h1>今晚吃什么</h1>
+            <p class="subtitle">NEON DINNER SLOT · 晚餐随机决定器</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-sound" class="icon-btn active" type="button" title="开关音效 (M)">
+          <span id="sound-icon">🔊</span>
+          <span class="btn-text">音效</span>
+        </button>
+        <div id="auth-slot" class="auth-slot"></div>
+      </div>
+    </header>
+
+    <!-- 霓虹老虎机主舞台 -->
+    <section class="slot-stage">
+      <div class="slot-cabinet" id="slot-cabinet">
+        <!-- 顶部霓虹跑马灯 -->
+        <div class="marquee-bar">
+          <div class="bulbs" id="marquee-bulbs" aria-hidden="true"></div>
+          <div class="marquee-title">
+            <span class="neon-tag">DINNER JACKPOT</span>
+            <span class="pool-badge" id="pool-count-badge">候选池：32 道</span>
+          </div>
+        </div>
+
+        <!-- 三联老虎机滚轮窗口 + 右侧机械拉杆 -->
+        <div class="machine-body">
+          <div class="reels-housing">
+            <div class="payline-arrow left" aria-hidden="true">▶</div>
+            <div class="payline-arrow right" aria-hidden="true">◀</div>
+            <div class="payline-glow" aria-hidden="true"></div>
+
+            <!-- 左轮：风味分类 -->
+            <div class="reel-col side-reel" id="reel-col-0">
+              <div class="reel-caption">风味流派</div>
+              <div class="reel-viewport">
+                <div class="reel-strip" id="reel-strip-0"></div>
+              </div>
+            </div>
+
+            <!-- 中轮：核心菜品 -->
+            <div class="reel-col main-reel" id="reel-col-1">
+              <div class="reel-caption">✨ 今晚吃这个 ✨</div>
+              <div class="reel-viewport">
+                <div class="reel-strip" id="reel-strip-1"></div>
+              </div>
+            </div>
+
+            <!-- 右轮：方式与预算 -->
+            <div class="reel-col side-reel" id="reel-col-2">
+              <div class="reel-caption">方式 · 预算</div>
+              <div class="reel-viewport">
+                <div class="reel-strip" id="reel-strip-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 机械拉杆（桌面端可点击拉动） -->
+          <button id="btn-lever" class="lever-assembly" type="button" title="拉动摇杆开始抽奖" aria-label="拉动摇杆开始抽奖">
+            <span class="lever-base"></span>
+            <span class="lever-arm">
+              <span class="lever-knob"></span>
+            </span>
+          </button>
+        </div>
+
+        <!-- 结果展示与操作区 -->
+        <div class="machine-footer">
+          <div class="result-panel" id="result-panel">
+            <div class="result-status" id="result-status">按下拉杆或按 <kbd>Space</kbd>，交给霓虹老虎机决定今晚吃什么！</div>
+            <div class="result-actions hidden" id="result-actions">
+              <button id="btn-confirm-pick" class="confirm-btn" type="button">✅ 就吃这个！（记入历史）</button>
+              <button id="btn-reroll" class="reroll-btn" type="button">🔄 换一个</button>
+            </div>
+          </div>
+
+          <button id="btn-spin" class="spin-btn" type="button">
+            <span class="spin-btn-icon">🎰</span>
+            <span id="spin-btn-text">拉杆开抽！</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 条件筛选条 -->
+    <section class="panel-card filter-card">
+      <div class="filter-head">
+        <span class="panel-title">🎯 缩小范围（实时过滤老虎机候选池）</span>
+        <div class="filter-head-right">
+          <label class="switch-label">
+            <input type="checkbox" id="chk-exclude-recent" checked />
+            <span>排除最近 3 次吃过的</span>
+          </label>
+          <button id="btn-reset-filters" class="text-btn" type="button">重置筛选</button>
+        </div>
+      </div>
+
+      <div class="filter-rows">
+        <div class="filter-group">
+          <span class="filter-label">口味</span>
+          <div class="chip-row" id="filter-category">
+            <button type="button" class="chip active" data-val="all">全部</button>
+            <button type="button" class="chip" data-val="重口下饭">重口下饭</button>
+            <button type="button" class="chip" data-val="清淡健康">清淡健康</button>
+            <button type="button" class="chip" data-val="面粉饺子">面粉饺子</button>
+            <button type="button" class="chip" data-val="烧烤夜宵">烧烤夜宵</button>
+            <button type="button" class="chip" data-val="火锅汤锅">火锅汤锅</button>
+            <button type="button" class="chip" data-val="异国轻食">异国轻食</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">预算</span>
+          <div class="chip-row" id="filter-budget">
+            <button type="button" class="chip active" data-val="all">不限</button>
+            <button type="button" class="chip" data-val="low">¥20以内</button>
+            <button type="button" class="chip" data-val="mid">¥20–50</button>
+            <button type="button" class="chip" data-val="high">¥50以上</button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">方式</span>
+          <div class="chip-row" id="filter-mode">
+            <button type="button" class="chip active" data-val="all">不限</button>
+            <button type="button" class="chip" data-val="takeout">🛵 外卖</button>
+            <button type="button" class="chip" data-val="dinein">🏪 堂食</button>
+            <button type="button" class="chip" data-val="cook">🍳 自己做</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下方双栏：菜单池管理 + 近期晚餐记录 -->
+    <section class="bottom-grid">
+      <!-- 左侧：自定义菜单池 -->
+      <div class="panel-card menu-card">
+        <div class="panel-header">
+          <div>
+            <span class="panel-title">📋 我的候选菜单池</span>
+            <span class="sync-badge" id="sync-badge">💾 本地暂存</span>
+          </div>
+          <button id="btn-reset-menu" class="text-btn" type="button" title="恢复内置 32 道标准默认菜单">恢复默认</button>
+        </div>
+
+        <!-- 添加菜品表单 -->
+        <form id="add-dish-form" class="add-form">
+          <div class="add-row-main">
+            <input id="input-dish-emoji" type="text" class="emoji-input" value="🍜" maxlength="4" aria-label="图标" title="可修改 Emoji 图标" />
+            <input id="input-dish-name" type="text" class="name-input" placeholder="输入想吃的菜名或店名，如：沙县小吃..." maxlength="30" required />
+            <button type="submit" class="add-btn">+ 添加</button>
+          </div>
+          <div class="add-row-meta">
+            <select id="select-dish-category" aria-label="口味分类">
+              <option value="重口下饭">重口下饭</option>
+              <option value="清淡健康">清淡健康</option>
+              <option value="面粉饺子">面粉饺子</option>
+              <option value="烧烤夜宵">烧烤夜宵</option>
+              <option value="火锅汤锅">火锅汤锅</option>
+              <option value="异国轻食">异国轻食</option>
+            </select>
+            <select id="select-dish-budget" aria-label="预算范围">
+              <option value="low">¥20以内</option>
+              <option value="mid" selected>¥20–50</option>
+              <option value="high">¥50以上</option>
+            </select>
+            <select id="select-dish-mode" aria-label="用餐方式">
+              <option value="takeout" selected>🛵 外卖</option>
+              <option value="dinein">🏪 堂食</option>
+              <option value="cook">🍳 自己做</option>
+            </select>
+            <select id="select-dish-weight" aria-label="想吃权重">
+              <option value="1">★1 偶尔</option>
+              <option value="2" selected>★2 常规</option>
+              <option value="3">★3 爱吃</option>
+              <option value="4">★4 很想吃</option>
+              <option value="5">★5 超想吃</option>
+            </select>
+          </div>
+        </form>
+
+        <div class="menu-tip">提示：点击 <strong>★权重</strong> 可调整抽中概率，点击开关可临时屏蔽不想吃的菜</div>
+        <div id="menu-list" class="menu-list"></div>
+      </div>
+
+      <!-- 右侧：近期吃了啥 & 最常吃 TOP 3 -->
+      <div class="panel-card history-card">
+        <div class="panel-header">
+          <span class="panel-title">🕒 近期晚餐记录</span>
+          <button id="btn-clear-history" class="text-btn" type="button">清空记录</button>
+        </div>
+
+        <div class="top-dishes-box">
+          <div class="sub-section-title">🏆 最常吃 TOP 3</div>
+          <div id="top-dishes-list" class="top-dishes-list">
+            <span class="empty-inline">确认晚餐后自动统计</span>
+          </div>
+        </div>
+
+        <ol id="history-list" class="history-list">
+          <li class="empty-tip">还没有选定过晚餐，快拉动老虎机吧！</li>
+        </ol>
+      </div>
+    </section>
+  </div>
+
+  <script src="../shared/arcade-auth.js?v=3"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>

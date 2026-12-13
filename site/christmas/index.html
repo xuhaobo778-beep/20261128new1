@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Merry Christmas — 3D 手势交互圣诞树</title>
+  <meta name="description" content="温馨传统欧美风格的 3D 手势交互圣诞树，支持 MediaPipe 摄像头手势控制、梦幻散落与重组动画、圣诞相框与音乐律动。" />
+  <script type="module" crossorigin src="./assets/index-BFymrW4G.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/three-BoBgu0VV.js">
+  <link rel="modulepreload" crossorigin href="./assets/gsap-DdEiTQuA.js">
+  <link rel="modulepreload" crossorigin href="./assets/mediapipe-uHZB_KVQ.js">
+  <link rel="stylesheet" crossorigin href="./assets/index-B1crxeBI.css">
+</head>
+<body>
+  <div id="canvas-container" aria-label="3D 圣诞树交互画布"></div>
+
+  <!-- 顶部传统节日标题 -->
+  <header class="hero-header" id="hero-header">
+    <a href="../" class="back-home-link" title="返回霓虹综合大厅">← 返回大厅</a>
+    <h1 class="hero-title">Merry Christmas</h1>
+    <p class="hero-subtitle">May your Christmas be filled with warmth, joy and wonderful memories.</p>
+  </header>
+
+  <!-- 右上角状态与画质/性能指示 -->
+  <aside class="status-cluster" id="status-cluster">
+    <div class="status-pill" id="state-pill">
+      <span class="pill-dot"></span>
+      <span id="state-label">圣诞树模式</span>
+    </div>
+    <div class="status-pill subtle" id="gesture-pill">
+      <span id="gesture-label">鼠标 / 触屏交互</span>
+    </div>
+    <div class="quality-switch" id="quality-switch" title="切换渲染画质档位">
+      <button type="button" class="q-btn" data-q="low">流畅</button>
+      <button type="button" class="q-btn" data-q="medium">均衡</button>
+      <button type="button" class="q-btn active" data-q="high">高画质</button>
+    </div>
+  </aside>
+
+  <!-- 左下角摄像头小窗预览（开启摄像头后显示） -->
+  <div class="camera-pip hidden" id="camera-pip">
+    <video id="webcam-video" autoplay playsinline muted></video>
+    <canvas id="hand-overlay" width="200" height="150"></canvas>
+    <div class="camera-pip-bar">
+      <span id="camera-gesture-badge">等待识别手势...</span>
+      <button type="button" id="btn-close-cam" class="pip-close" title="关闭摄像头">×</button>
+    </div>
+  </div>
+
+  <!-- 手势提示浮层（开启摄像头时按需折叠） -->
+  <div class="gesture-guide hidden" id="gesture-guide">
+    <div class="guide-title">手势交互指南</div>
+    <ul>
+      <li><strong>张开手掌</strong>：圣诞树梦幻散落</li>
+      <li><strong>握紧拳头</strong>：圣诞树平滑重组</li>
+      <li><strong>左右移动</strong>：阻尼旋转视角</li>
+      <li><strong>上下移动</strong>：调整俯仰角度</li>
+      <li><strong>捏合双指</strong>：选中放大相框</li>
+      <li><strong>松开手指</strong>：退出照片聚焦</li>
+    </ul>
+  </div>
+
+  <!-- 照片聚焦退出按钮 -->
+  <div class="photo-focus-bar hidden" id="photo-focus-bar">
+    <span id="photo-caption">珍藏回忆</span>
+    <button type="button" id="btn-prev-photo" class="pf-btn" title="上一张">‹</button>
+    <button type="button" id="btn-next-photo" class="pf-btn" title="下一张">›</button>
+    <button type="button" id="btn-exit-photo" class="pf-btn primary">返回圣诞树 (Esc)</button>
+  </div>
+
+  <!-- 音乐调节浮出面板 -->
+  <div class="music-popover hidden" id="music-popover">
+    <div class="music-row">
+      <span id="music-track-name">内置圣诞八音盒</span>
+      <button type="button" id="btn-upload-music" class="mini-btn">上传本地音乐</button>
+    </div>
+    <div class="music-row">
+      <label class="vol-label" for="music-volume">音量</label>
+      <input id="music-volume" type="range" min="0" max="1" step="0.02" value="0.65" />
+      <button type="button" id="btn-loop-music" class="mini-btn active" title="循环播放">循环: 开</button>
+    </div>
+  </div>
+
+  <!-- 隐藏的本地文件选择器 -->
+  <input id="input-photos" type="file" accept="image/*" multiple hidden />
+  <input id="input-music" type="file" accept="audio/*" hidden />
+
+  <!-- 底部简洁控制栏 -->
+  <nav class="bottom-dock" id="bottom-dock" aria-label="主控制栏">
+    <button type="button" id="btn-photos" class="dock-btn" title="上传 1-30 张个人照片挂在树上">
+      <span class="dock-icon">🖼️</span>
+      <span class="dock-text" id="photos-btn-text">上传照片</span>
+    </button>
+    <button type="button" id="btn-camera" class="dock-btn" title="开启摄像头 MediaPipe 手势交互">
+      <span class="dock-icon">📷</span>
+      <span class="dock-text" id="camera-btn-text">开启摄像头</span>
+    </button>
+    <button type="button" id="btn-music" class="dock-btn" title="播放或暂停圣诞音乐">
+      <span class="dock-icon" id="music-icon">🎵</span>
+      <span class="dock-text" id="music-btn-text">播放音乐</span>
+    </button>
+    <button type="button" id="btn-mode" class="dock-btn accent" title="切换圣诞树 / 梦幻散落模式 (Space)">
+      <span class="dock-icon" id="mode-icon">✨</span>
+      <span class="dock-text" id="mode-btn-text">梦幻散落</span>
+    </button>
+    <button type="button" id="btn-fullscreen" class="dock-btn" title="全屏沉浸展示 (F)">
+      <span class="dock-icon">⛶</span>
+      <span class="dock-text">全屏展示</span>
+    </button>
+    <button type="button" id="btn-hide-ui" class="dock-btn" title="隐藏界面以纯净欣赏 (H)">
+      <span class="dock-icon">👁️</span>
+      <span class="dock-text">隐藏界面</span>
+    </button>
+  </nav>
+
+  <!-- 隐藏界面后的轻巧恢复按钮 -->
+  <button type="button" id="btn-restore-ui" class="restore-ui-btn hidden" title="恢复控制界面 (H)">
+    ✨ 显示界面
+  </button>
+
+  <!-- 轻提示 Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 加载遮罩 -->
+  <div id="loader" class="loader">
+    <div class="loader-card">
+      <div class="loader-star">★</div>
+      <div class="loader-title">正在点亮冬日圣诞树…</div>
+      <div class="loader-bar"><div class="loader-fill" id="loader-fill"></div></div>
+    </div>
+  </div>
+
+</body>
+</html>

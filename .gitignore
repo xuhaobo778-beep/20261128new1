@@ -14,3 +14,7 @@ site/api/config.php
 
 # Legacy initial standalone draft (superseded by site/tetris/)
 tetris-web/
+
+# Christmas Tree Node dependencies & Vite build output (source + site/christmas deployed copy are tracked)
+christmas-tree/node_modules/
+christmas-tree/dist/

@@ -190,6 +190,11 @@ body {
   font-size: 1.25rem;
 }
 
+.section-icon.festive {
+  background: rgba(16, 185, 129, 0.2);
+  border: 1px solid rgba(52, 211, 153, 0.48);
+}
+
 .section-icon.games {
   background: rgba(14, 165, 233, 0.18);
   border: 1px solid rgba(56, 189, 248, 0.42);
@@ -221,6 +226,12 @@ body {
   border: 1px solid rgba(56, 189, 248, 0.35);
   color: #bae6fd;
   white-space: nowrap;
+}
+
+.section-count.emerald {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #a7f3d0;
 }
 
 .section-count.amber {
@@ -264,6 +275,11 @@ body {
 .game-card:hover,
 .feature-card:hover {
   transform: translateY(-4px);
+}
+
+.card-christmas:hover {
+  border-color: rgba(52, 211, 153, 0.65);
+  box-shadow: 0 24px 56px rgba(16, 185, 129, 0.22);
 }
 
 .card-tetris:hover {
@@ -315,6 +331,12 @@ body {
   padding: 4px 10px;
   border-radius: 999px;
   backdrop-filter: blur(8px);
+}
+
+.pill-tag.emerald {
+  color: #ecfdf5;
+  background: rgba(5, 150, 105, 0.62);
+  border: 1px solid rgba(110, 231, 183, 0.68);
 }
 
 .pill-tag.cyan {
@@ -393,6 +415,12 @@ body {
   text-overflow: ellipsis;
 }
 
+.emerald-strip {
+  border-color: rgba(52, 211, 153, 0.36);
+  background: rgba(9, 34, 30, 0.72);
+  color: #a7f3d0;
+}
+
 .amber-strip {
   border-color: rgba(251, 146, 60, 0.35);
   background: rgba(34, 18, 28, 0.68);
@@ -440,6 +468,11 @@ body {
   background: linear-gradient(135deg, #0ea5e9, #8b5cf6);
   box-shadow: 0 6px 18px rgba(14, 165, 233, 0.3);
   white-space: nowrap;
+}
+
+.play-cta.emerald {
+  background: linear-gradient(135deg, #059669, #d97706);
+  box-shadow: 0 6px 20px rgba(16, 185, 129, 0.34);
 }
 
 .play-cta.rose {
